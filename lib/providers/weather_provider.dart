@@ -53,7 +53,7 @@ class WeatherProvider extends ChangeNotifier {
   TemperatureUnit _temperatureUnit = TemperatureUnit.celsius;
   WindSpeedUnit _windUnit = WindSpeedUnit.kmh;
   PressureUnit _pressureUnit = PressureUnit.hpa;
-  ThemeMode _themeMode = ThemeMode.dark;
+  ThemeMode _themeMode = ThemeMode.light;
   bool _initialized = false;
 
   WeatherStatus get status => _status;
@@ -74,6 +74,7 @@ class WeatherProvider extends ChangeNotifier {
   WindSpeedUnit get windUnit => _windUnit;
   PressureUnit get pressureUnit => _pressureUnit;
   ThemeMode get themeMode => _themeMode;
+  bool get isDarkMode => _themeMode == ThemeMode.dark;
   bool get hasWeather => _weather != null;
 
   /// Loads saved preferences and initializes weather data once on app launch.
@@ -81,12 +82,13 @@ class WeatherProvider extends ChangeNotifier {
     if (_initialized) return;
     _initialized = true;
 
-    _temperatureUnit = await _preferencesService.loadTemperatureUnit();
-    _windUnit = await _preferencesService.loadWindUnit();
-    _pressureUnit = await _preferencesService.loadPressureUnit();
-    _themeMode = await _preferencesService.loadThemeMode();
-    _recentLocations = await _preferencesService.loadRecentLocations();
-    final lastLocation = await _preferencesService.loadLastLocation();
+    final stored = await _preferencesService.loadAll();
+    _temperatureUnit = stored.temperatureUnit;
+    _windUnit = stored.windUnit;
+    _pressureUnit = stored.pressureUnit;
+    _themeMode = stored.themeMode;
+    _recentLocations = stored.recentLocations;
+    final lastLocation = stored.lastLocation;
     notifyListeners();
 
     if (lastLocation != null) {
@@ -266,11 +268,19 @@ class WeatherProvider extends ChangeNotifier {
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
-    if (_themeMode == mode) return;
-    _themeMode = mode;
+    final normalized = mode == ThemeMode.dark
+        ? ThemeMode.dark
+        : ThemeMode.light;
+    if (_themeMode == normalized) return;
+    _themeMode = normalized;
     notifyListeners();
-    await _preferencesService.saveThemeMode(mode);
+    await _preferencesService.saveThemeMode(normalized);
   }
+
+  /// Toggles explicitly between Light Mode and Dark Mode and persists the choice.
+  Future<void> toggleTheme() => setThemeMode(
+    _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark,
+  );
 
   Future<bool> openAppSettings() => _locationService.openAppSettings();
 

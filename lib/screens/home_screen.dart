@@ -16,9 +16,9 @@ import '../widgets/skeleton_loader.dart';
 import '../widgets/sun_path_card.dart';
 import '../widgets/weather_alert_banner.dart';
 import '../widgets/weather_details.dart';
-import 'forecast_screen.dart';
-import 'search_screen.dart';
-import 'settings_screen.dart';
+import 'forecast_screen.dart' deferred as forecast_screen;
+import 'search_screen.dart' deferred as search_screen;
+import 'settings_screen.dart' deferred as settings_screen;
 
 /// Main atmospheric weather dashboard for SkyCast Weather.
 class HomeScreen extends StatefulWidget {
@@ -40,19 +40,28 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _openSearch() {
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const SearchScreen()));
+  Future<void> _openSearch() async {
+    await search_screen.loadLibrary();
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => search_screen.SearchScreen()),
+    );
   }
 
-  void _openForecast() {
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const ForecastScreen()));
+  Future<void> _openForecast() async {
+    await forecast_screen.loadLibrary();
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => forecast_screen.ForecastScreen()),
+    );
   }
 
-  void _openSettings() {
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+  Future<void> _openSettings() async {
+    await settings_screen.loadLibrary();
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => settings_screen.SettingsScreen()),
+    );
   }
 
   @override
@@ -95,8 +104,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       location: weather?.location ?? provider.selectedLocation,
                       localDateTime: weather?.currentTime,
                       isLocating: provider.isLocating,
+                      isDarkMode: context.isDarkMode,
                       onSearchTap: _openSearch,
                       onLocateTap: provider.loadCurrentLocationWeather,
+                      onToggleTheme: provider.toggleTheme,
                       onSettingsTap: _openSettings,
                     ),
                     const SizedBox(height: 18),

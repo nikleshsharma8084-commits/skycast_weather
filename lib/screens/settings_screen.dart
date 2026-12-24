@@ -46,25 +46,21 @@ class SettingsScreen extends StatelessWidget {
                         child: SegmentedButton<ThemeMode>(
                           segments: const [
                             ButtonSegment(
-                              value: ThemeMode.dark,
-                              icon: Icon(Icons.dark_mode_rounded, size: 17),
-                              label: Text('Dark'),
-                            ),
-                            ButtonSegment(
                               value: ThemeMode.light,
                               icon: Icon(Icons.light_mode_rounded, size: 17),
                               label: Text('Light'),
                             ),
                             ButtonSegment(
-                              value: ThemeMode.system,
-                              icon: Icon(
-                                Icons.brightness_auto_rounded,
-                                size: 17,
-                              ),
-                              label: Text('Auto'),
+                              value: ThemeMode.dark,
+                              icon: Icon(Icons.dark_mode_rounded, size: 17),
+                              label: Text('Dark'),
                             ),
                           ],
-                          selected: {provider.themeMode},
+                          selected: {
+                            provider.themeMode == ThemeMode.dark
+                                ? ThemeMode.dark
+                                : ThemeMode.light,
+                          },
                           onSelectionChanged: (selection) =>
                               provider.setThemeMode(selection.first),
                         ),

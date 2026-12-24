@@ -20,7 +20,22 @@ class _WeatherSkeletonLoaderState extends State<WeatherSkeletonLoader>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
-    )..repeat(reverse: true);
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          !MediaQuery.disableAnimationsOf(context) &&
+          !_controller.isAnimating) {
+        _controller.repeat(reverse: true);
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) && _controller.isAnimating) {
+      _controller.stop();
+    }
   }
 
   @override
@@ -32,82 +47,84 @@ class _WeatherSkeletonLoaderState extends State<WeatherSkeletonLoader>
   @override
   Widget build(BuildContext context) {
     final colors = context.skyColors;
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final boxColor = Color.lerp(
-          colors.shimmerBase,
-          colors.shimmerHighlight,
-          Curves.easeInOut.transform(_controller.value),
-        )!;
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final boxColor = Color.lerp(
+            colors.shimmerBase,
+            colors.shimmerHighlight,
+            Curves.easeInOut.transform(_controller.value),
+          )!;
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _SkeletonBox(color: boxColor, width: 170, height: 28, radius: 10),
-            const SizedBox(height: 8),
-            _SkeletonBox(color: boxColor, width: 220, height: 15, radius: 8),
-            const SizedBox(height: 22),
-            _SkeletonBox(
-              color: boxColor,
-              width: double.infinity,
-              height: 215,
-              radius: 30,
-            ),
-            const SizedBox(height: 18),
-            _SkeletonBox(
-              color: boxColor,
-              width: double.infinity,
-              height: 150,
-              radius: 24,
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: _SkeletonBox(
-                    color: boxColor,
-                    width: double.infinity,
-                    height: 120,
-                    radius: 22,
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SkeletonBox(color: boxColor, width: 170, height: 28, radius: 10),
+              const SizedBox(height: 8),
+              _SkeletonBox(color: boxColor, width: 220, height: 15, radius: 8),
+              const SizedBox(height: 22),
+              _SkeletonBox(
+                color: boxColor,
+                width: double.infinity,
+                height: 215,
+                radius: 30,
+              ),
+              const SizedBox(height: 18),
+              _SkeletonBox(
+                color: boxColor,
+                width: double.infinity,
+                height: 150,
+                radius: 24,
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: _SkeletonBox(
+                      color: boxColor,
+                      width: double.infinity,
+                      height: 120,
+                      radius: 22,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _SkeletonBox(
-                    color: boxColor,
-                    width: double.infinity,
-                    height: 120,
-                    radius: 22,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _SkeletonBox(
+                      color: boxColor,
+                      width: double.infinity,
+                      height: 120,
+                      radius: 22,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _SkeletonBox(
-                    color: boxColor,
-                    width: double.infinity,
-                    height: 120,
-                    radius: 22,
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _SkeletonBox(
+                      color: boxColor,
+                      width: double.infinity,
+                      height: 120,
+                      radius: 22,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _SkeletonBox(
-                    color: boxColor,
-                    width: double.infinity,
-                    height: 120,
-                    radius: 22,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _SkeletonBox(
+                      color: boxColor,
+                      width: double.infinity,
+                      height: 120,
+                      radius: 22,
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
-        );
-      },
+                ],
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

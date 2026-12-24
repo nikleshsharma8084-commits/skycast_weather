@@ -13,6 +13,8 @@ class LocationHeader extends StatelessWidget {
     required this.onSearchTap,
     required this.onLocateTap,
     required this.onSettingsTap,
+    this.onToggleTheme,
+    this.isDarkMode = false,
     this.localDateTime,
     this.isLocating = false,
   });
@@ -20,9 +22,11 @@ class LocationHeader extends StatelessWidget {
   final WeatherLocation? location;
   final DateTime? localDateTime;
   final bool isLocating;
+  final bool isDarkMode;
   final VoidCallback onSearchTap;
   final VoidCallback onLocateTap;
   final VoidCallback onSettingsTap;
+  final VoidCallback? onToggleTheme;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +90,18 @@ class LocationHeader extends StatelessWidget {
               tooltip: 'Search city',
               onTap: onSearchTap,
             ),
+            if (onToggleTheme != null) ...[
+              const SizedBox(width: 8),
+              _HeaderIconButton(
+                icon: isDarkMode
+                    ? Icons.light_mode_rounded
+                    : Icons.dark_mode_outlined,
+                tooltip: isDarkMode
+                    ? 'Switch to Light Mode'
+                    : 'Switch to Dark Mode',
+                onTap: onToggleTheme,
+              ),
+            ],
             const SizedBox(width: 8),
             _HeaderIconButton(
               icon: Icons.tune_rounded,

@@ -25,6 +25,7 @@ class WeatherIllustration extends StatefulWidget {
 class _WeatherIllustrationState extends State<WeatherIllustration>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  bool _animationsEnabled = true;
 
   @override
   void initState() {
@@ -32,7 +33,28 @@ class _WeatherIllustrationState extends State<WeatherIllustration>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 6),
-    )..repeat();
+    );
+    // Defer repeating animation until after the first frame paints so initial
+    // startup stays snappy on web and low-power devices.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _animationsEnabled && !_controller.isAnimating) {
+        _controller.repeat();
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    _animationsEnabled = !disableAnimations;
+    if (disableAnimations && _controller.isAnimating) {
+      _controller.stop();
+    } else if (!disableAnimations &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+        !_controller.isAnimating) {
+      _controller.repeat();
+    }
   }
 
   @override
@@ -295,7 +317,11 @@ class _WeatherIllustrationPainter extends CustomPainter {
         colors: [topColor, bottomColor],
       ).createShader(rect);
 
-    canvas.drawShadow(path, Colors.black.withValues(alpha: 0.18), 10, false);
+    final shadowPaint = Paint()..color = Colors.black.withValues(alpha: 0.10);
+    canvas.save();
+    canvas.translate(0, 4);
+    canvas.drawPath(path, shadowPaint);
+    canvas.restore();
     canvas.drawPath(path, paint);
   }
 
@@ -305,8 +331,10 @@ class _WeatherIllustrationPainter extends CustomPainter {
     required int count,
     required bool heavy,
   }) {
+    final baseColor = isDark
+        ? const Color(0xFF64C5FF)
+        : const Color(0xFF2186EB);
     final paint = Paint()
-      ..color = isDark ? const Color(0xFF64C5FF) : const Color(0xFF2186EB)
       ..strokeWidth = heavy ? s * 0.028 : s * 0.022
       ..strokeCap = StrokeCap.round;
 
@@ -317,16 +345,14 @@ class _WeatherIllustrationPainter extends CustomPainter {
       final x = startX + (span / math.max(1, count - 1)) * i - t * s * 0.04;
       final y = s * 0.62 + t * s * 0.24;
       final len = heavy ? s * 0.12 : s * 0.085;
-      canvas.drawLine(
-        Offset(x, y),
-        Offset(x - len * 0.28, y + len),
-        paint..color = paint.color.withValues(alpha: (1 - t) * 0.9),
-      );
+      paint.color = baseColor.withValues(alpha: (1 - t) * 0.9);
+      canvas.drawLine(Offset(x, y), Offset(x - len * 0.28, y + len), paint);
     }
   }
 
   void _drawSnow(Canvas canvas, double s) {
     final flakeColor = isDark ? Colors.white : const Color(0xFF6DA6E0);
+    final paint = Paint();
     const count = 6;
     for (var i = 0; i < count; i++) {
       final t = (progress + i * 0.18) % 1.0;
@@ -335,11 +361,8 @@ class _WeatherIllustrationPainter extends CustomPainter {
           (s * 0.48 / (count - 1)) * i +
           math.sin(t * 2 * math.pi + i) * s * 0.025;
       final y = s * 0.61 + t * s * 0.26;
-      canvas.drawCircle(
-        Offset(x, y),
-        s * (i.isEven ? 0.024 : 0.018),
-        Paint()..color = flakeColor.withValues(alpha: (1 - t * 0.85) * 0.95),
-      );
+      paint.color = flakeColor.withValues(alpha: (1 - t * 0.85) * 0.95);
+      canvas.drawCircle(Offset(x, y), s * (i.isEven ? 0.024 : 0.018), paint);
     }
   }
 
@@ -354,9 +377,12 @@ class _WeatherIllustrationPainter extends CustomPainter {
       ..lineTo(s * 0.53, s * 0.69)
       ..close();
 
+    // Lightweight translucent outer stroke replaces expensive MaskFilter.blur on web.
     final glow = Paint()
-      ..color = const Color(0xFFFFD54F).withValues(alpha: 0.32 * flash)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+      ..color = const Color(0xFFFFD54F).withValues(alpha: 0.28 * flash)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6
+      ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(path, glow);
 
     final boltPaint = Paint()

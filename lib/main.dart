@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -9,7 +10,9 @@ import 'screens/home_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  if (!kIsWeb) {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  }
   runApp(const SkyCastApp());
 }
 
@@ -24,12 +27,10 @@ class SkyCastApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final child = Consumer<WeatherProvider>(
       builder: (context, provider, _) {
-        final isDark = switch (provider.themeMode) {
-          ThemeMode.light => false,
-          ThemeMode.dark => true,
-          ThemeMode.system =>
-            MediaQuery.platformBrightnessOf(context) == Brightness.dark,
-        };
+        // Never follow OS/browser dark mode automatically; Light Mode is the default
+        // unless the user explicitly selects and saves Dark Mode.
+        final isDark = provider.themeMode == ThemeMode.dark;
+        final effectiveThemeMode = isDark ? ThemeMode.dark : ThemeMode.light;
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle(
@@ -47,7 +48,7 @@ class SkyCastApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
-            themeMode: provider.themeMode,
+            themeMode: effectiveThemeMode,
             home: const HomeScreen(),
           ),
         );
